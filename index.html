@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>내 자산</title>
+<style>
+:root {
+  --bg: #F7F6F3; --surface: #FFFFFF; --surface2: #F0EEE9;
+  --border: #E4E1DA; --text: #2C2A27; --text-sub: #8C8880;
+  --text-light: #B5B2AB; --accent-in: #7EB8A4; --accent-out: #E8957A;
+  --radius: 12px; --radius-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+  background: var(--bg); color: var(--text); font-size: 14px; min-height: 100vh;
+}
+
+/* ── 탭 네비 ── */
+.tab-nav {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--bg); border-bottom: 1px solid var(--border);
+  display: flex; padding: 0 16px; overflow-x: auto;
+}
+.tab-nav::-webkit-scrollbar { display: none; }
+.tab-btn {
+  background: none; border: none; border-bottom: 2px solid transparent;
+  color: var(--text-sub); cursor: pointer; font-size: 13px; font-weight: 500;
+  padding: 14px 14px 12px; white-space: nowrap;
+  font-family: 'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+  transition: color .15s, border-color .15s;
+}
+.tab-btn.active { color: var(--text); border-bottom-color: var(--text); font-weight: 700; }
+
+/* ── 섹션 ── */
+.tab-section { display: none; padding-bottom: 60px; }
+.tab-section.active { display: block; }
+
+/* ════════════════════
+   자산현황 (기존 스타일)
+════════════════════ */
+.app { max-width: 480px; margin: 0 auto; padding: 0 0 20px; }
+.page-header { padding: 20px 20px 0; display: flex; align-items: center; justify-content: space-between; }
+.page-title { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+.page-title span { color: var(--accent-in); }
+.header-btns { display: flex; gap: 8px; }
+.edit-btn { font-size: 13px; font-weight: 700; color: var(--text-sub); border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 6px 12px; background: var(--surface); cursor: pointer; }
+
+.nw-card { margin: 16px 20px 0; background: var(--text); border-radius: var(--radius); padding: 20px; color: #fff; }
+.nw-label { font-size: 11px; opacity: 0.5; margin-bottom: 4px; letter-spacing: 0.3px; }
+.nw-value { font-size: 30px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; }
+.nw-updated { font-size: 10px; opacity: 0.4; margin-top: 4px; }
+.nw-row { display: flex; gap: 0; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.15); }
+.nw-item { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.nw-item + .nw-item { border-left: 1px solid rgba(255,255,255,0.15); padding-left: 16px; }
+.nw-item-label { font-size: 10px; opacity: 0.5; }
+.nw-item-value { font-size: 18px; font-weight: 700; opacity: 0.9; }
+
+.chart-wrap { margin: 12px 20px 0; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 16px; }
+.chart-title { font-size: 12px; font-weight: 600; color: var(--text-sub); margin-bottom: 8px; }
+.donut-container { display: flex; justify-content: center; }
+.legend { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-sub); }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+.trend-wrap { margin: 10px 20px 0; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 16px; }
+.trend-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.trend-title { font-size: 12px; font-weight: 600; color: var(--text-sub); }
+.trend-add-btn { font-size: 11px; color: var(--accent-in); background: none; border: 1px solid var(--accent-in); border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+
+.section-label { font-size: 11px; font-weight: 700; color: var(--text-light); letter-spacing: 0.5px; padding: 16px 20px 6px; }
+.card-row { display: grid; gap: 8px; padding: 0 20px; grid-template-columns: 1fr 1fr; }
+.nw-overview-card { background: var(--surface); border-radius: var(--radius); padding: 14px 12px; border: 1px solid var(--border); cursor: pointer; transition: border-color 0.15s; }
+.nw-overview-card:hover { border-color: var(--text-sub); }
+.nw-overview-card .card-label { font-size: 11px; color: var(--text-sub); margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+.nw-overview-card .card-value { font-size: 16px; font-weight: 700; }
+.nw-overview-card .card-value.red { color: var(--accent-out); }
+.card-input { width: 100%; font-size: 16px; font-weight: 700; font-family: inherit; border: none; outline: none; background: none; color: var(--text); padding: 0; }
+.subtotal-card { margin: 8px 20px 0; background: var(--surface2); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
+.subtotal-label { font-size: 12px; color: var(--text-sub); font-weight: 600; }
+.subtotal-value { font-size: 17px; font-weight: 700; }
+.subtotal-value.red { color: var(--accent-out); }
+
+.trend-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--surface2); font-size: 13px; cursor: pointer; }
+.trend-item:last-child { border-bottom: none; }
+.trend-month { color: var(--text-sub); font-size: 12px; }
+
+/* ════════════════════
+   공통 (예적금~대출)
+════════════════════ */
+.sub-wrap { max-width: 480px; margin: 0 auto; padding: 16px 16px 20px; }
+
+.total-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px;
+}
+.total-label { font-size: 13px; color: var(--text-sub); font-weight: 500; }
+.total-amount { font-size: 16px; font-weight: 700; color: var(--text); }
+
+.s-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 10px; overflow: hidden; }
+.s-section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.s-section-label { font-size: 12px; font-weight: 700; color: var(--text-sub); text-transform: uppercase; letter-spacing: .04em; }
+.sum-badge { font-size: 13px; font-weight: 600; color: var(--text); }
+
+.list-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border); gap: 8px; }
+.list-row:last-child { border-bottom: none; }
+.row-left { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.row-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-meta { font-size: 12px; color: var(--text-sub); }
+.row-right { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
+.row-amount { font-size: 14px; font-weight: 600; }
+.row-actions { display: flex; gap: 6px; }
+
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 20px; }
+.badge-green { background: #E6F4F0; color: var(--accent-in); }
+.badge-orange { background: #FDF0EB; color: var(--accent-out); }
+.badge-gray { background: var(--bg); color: var(--text-sub); }
+
+.btn-icon { background: none; border: none; cursor: pointer; color: var(--text-light); font-size: 15px; line-height: 1; padding: 2px 4px; border-radius: 4px; transition: color .15s; }
+.btn-icon:hover { color: var(--text); }
+
+.btn-add { display: flex; align-items: center; gap: 6px; background: none; border: 1.5px dashed var(--border); border-radius: var(--radius); color: var(--text-sub); cursor: pointer; font-size: 13px; padding: 11px 14px; width: 100%; transition: border-color .15s, color .15s; margin-bottom: 10px; font-family: inherit; }
+.btn-add:hover { border-color: var(--text-sub); color: var(--text); }
+
+.s-divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+.empty-state { text-align: center; padding: 30px 20px; color: var(--text-light); font-size: 13px; }
+
+/* 부동산 */
+.property-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+.property-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+.property-addr { font-size: 14px; font-weight: 600; line-height: 1.4; }
+.property-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.property-field { display: flex; flex-direction: column; gap: 2px; }
+.field-label { font-size: 11px; color: var(--text-light); }
+.field-value { font-size: 13px; font-weight: 500; }
+.property-memo { margin-top: 8px; font-size: 12px; color: var(--text-sub); border-top: 1px solid var(--border); padding-top: 8px; line-height: 1.5; }
+
+/* 투자 차트 */
+.inv-chart-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+.inv-chart-title { font-size: 12px; color: var(--text-sub); margin-bottom: 10px; font-weight: 600; }
+.inv-주식 { color: #5B8FE8; }
+.inv-연금 { color: var(--accent-in); }
+.inv-기타 { color: var(--text-sub); }
+
+/* ════════════════════
+   모달 공통
+════════════════════ */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+.modal-overlay.open { display: flex; }
+.modal { border-radius: 20px !important; }
+.modal { background: var(--surface); border-radius: 20px 20px 0 0; padding: 22px 20px 32px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
+.modal-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; }
+.modal-close { background: none; border: none; font-size: 20px; color: var(--text-sub); cursor: pointer; }
+
+.form-group { margin-bottom: 13px; }
+.form-label { font-size: 11px; font-weight: 700; color: var(--text-sub); margin-bottom: 5px; display: block; letter-spacing: .3px; }
+.form-input, .form-select, .form-textarea { width: 100%; background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-size: 14px; padding: 10px 12px; outline: none; transition: border-color .15s; font-family: inherit; }
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--text); }
+.form-textarea { resize: vertical; min-height: 70px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal-btns { display: flex; gap: 8px; margin-top: 18px; }
+.btn-primary { background: var(--text); border: none; border-radius: var(--radius-sm); color: #fff; cursor: pointer; font-size: 14px; font-weight: 700; padding: 13px 20px; flex: 2; transition: opacity .15s; font-family: inherit; }
+.btn-primary:hover { opacity: .85; }
+.btn-cancel { background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius-sm); color: var(--text-sub); cursor: pointer; font-size: 14px; padding: 13px 20px; flex: 1; font-family: inherit; }
+.btn-delete-modal { width: 100%; padding: 11px; background: none; color: var(--accent-out); border: 1.5px solid var(--accent-out); border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 8px; font-family: inherit; }
+
+/* 카테고리 모달 (자산현황) */
+.cat-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--surface2); }
+.cat-name-input { flex: 1; border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 7px 10px; font-size: 13px; font-family: inherit; background: var(--bg); outline: none; }
+.cat-color-input { width: 36px; height: 36px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 2px; cursor: pointer; background: none; }
+.btn-save { width: 100%; padding: 13px; background: var(--text); color: #fff; border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px; font-family: inherit; }
+.sec-title { font-size: 11px; font-weight: 700; color: var(--text-light); letter-spacing: 0.5px; margin: 14px 0 6px; }
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 11px; font-weight: 700; color: var(--text-sub); margin-bottom: 5px; }
+.field input { width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); font-size: 14px; font-family: inherit; color: var(--text); outline: none; }
+.field input:focus { border-color: var(--text); }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+</style>
+</head>
+<body>
+
+<!-- 탭 네비 -->
+<nav class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('overview')">자산현황</button>
+  <button class="tab-btn" onclick="switchTab('savings')">예적금</button>
+  <button class="tab-btn" onclick="switchTab('invest')">투자</button>
+  <button class="tab-btn" onclick="switchTab('property')">부동산</button>
+  <button class="tab-btn" onclick="switchTab('pension')">연금</button>
+  <button class="tab-btn" onclick="switchTab('loan')">대출</button>
+</nav>
+
+<!-- ══════════════════════ 자산현황 ══════════════════════ -->
+<section class="tab-section active" id="tab-overview">
+<div class="app">
+  <div class="page-header">
+    <div class="page-title">내 <span>자산</span></div>
+    <div class="header-btns">
+      <button class="edit-btn" onclick="openCatModal()">카테고리</button>
+    </div>
+  </div>
+
+  <div class="nw-card">
+    <div class="nw-label">순자산</div>
+    <div class="nw-value" id="nw-value">0원</div>
+    <div class="nw-updated" id="nw-updated"></div>
+    <div class="nw-row">
+      <div class="nw-item">
+        <div class="nw-item-label">총 자산</div>
+        <div class="nw-item-value" id="nw-asset">0원</div>
+      </div>
+      <div class="nw-item">
+        <div class="nw-item-label">총 부채</div>
+        <div class="nw-item-value" id="nw-debt">0원</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">자산 구성</div>
+    <div class="donut-container">
+      <canvas id="donut" width="300" height="300"></canvas>
+    </div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <div class="trend-wrap">
+    <div class="trend-header">
+      <div class="trend-title">월별 순자산 추이</div>
+      <button class="trend-add-btn" onclick="openTrendModal()">+ 기록</button>
+    </div>
+    <canvas id="trend-chart" width="400" height="160" style="width:100%;display:block"></canvas>
+    <div id="trend-list" style="margin-top:10px"></div>
+  </div>
+
+  <div class="section-label">자산 <span style="font-size:10px;color:var(--text-light)">(탭해서 바로 수정)</span></div>
+  <div class="card-row" id="asset-cards"></div>
+  <div class="subtotal-card">
+    <div class="subtotal-label">자산 소계</div>
+    <div class="subtotal-value" id="asset-subtotal">0원</div>
+  </div>
+
+  <div class="section-label">부채 <span style="font-size:10px;color:var(--text-light)">(탭해서 바로 수정)</span></div>
+  <div class="card-row" id="debt-cards"></div>
+  <div class="subtotal-card">
+    <div class="subtotal-label">부채 소계</div>
+    <div class="subtotal-value red" id="debt-subtotal">0원</div>
+  </div>
+</div>
+</section>
+
+<!-- ══════════════════════ 예적금 ══════════════════════ -->
+<section class="tab-section" id="tab-savings">
+<div class="sub-wrap">
+  <div class="total-row">
+    <span class="total-label">예적금 합계</span>
+    <span class="total-amount" id="savings-total">0원</span>
+  </div>
+  <button class="btn-add" onclick="openModal('savings')">＋ 예적금 추가</button>
+
+  <div class="s-section-header">
+    <span class="s-section-label">적금</span>
+    <span class="sum-badge" id="jeokgeum-sum"></span>
+  </div>
+  <div class="s-card" id="jeokgeum-list"><div class="empty-state">항목이 없어요</div></div>
+
+  <div class="s-divider"></div>
+
+  <div class="s-section-header">
+    <span class="s-section-label">예금</span>
+    <span class="sum-badge" id="yegeum-sum"></span>
+  </div>
+  <div class="s-card" id="yegeum-list"><div class="empty-state">항목이 없어요</div></div>
+</div>
+</section>
+
+<!-- ══════════════════════ 투자 ══════════════════════ -->
+<section class="tab-section" id="tab-invest">
+<div class="sub-wrap">
+  <div class="total-row">
+    <span class="total-label">투자 평가액 합계</span>
+    <span class="total-amount" id="invest-total">0원</span>
+  </div>
+  <div class="inv-chart-wrap">
+    <div class="inv-chart-title">월말 기준 평가액 추이</div>
+    <canvas id="invest-chart" height="140"></canvas>
+  </div>
+  <button class="btn-add" onclick="openModal('invest')">＋ 투자 항목 추가</button>
+  <div class="s-section-header" style="margin-top:4px">
+    <span class="s-section-label">보유 항목</span>
+  </div>
+  <div class="s-card" id="invest-list"><div class="empty-state">항목이 없어요</div></div>
+</div>
+</section>
+
+<!-- ══════════════════════ 부동산 ══════════════════════ -->
+<section class="tab-section" id="tab-property">
+<div class="sub-wrap">
+  <div class="total-row">
+    <span class="total-label">부동산 자산 합계</span>
+    <span class="total-amount" id="property-total">0원</span>
+  </div>
+  <button class="btn-add" onclick="openModal('property')">＋ 부동산 추가</button>
+  <div class="s-section-header">
+    <span class="s-section-label">전세보증금</span>
+    <span class="sum-badge" id="jeonse-sum"></span>
+  </div>
+  <div id="property-jeonse-list"><div class="empty-state s-card">항목이 없어요</div></div>
+  <div class="s-divider"></div>
+  <div class="s-section-header">
+    <span class="s-section-label">자가 시세</span>
+    <span class="sum-badge" id="jaga-sum"></span>
+  </div>
+  <div id="property-jaga-list"><div class="empty-state s-card">항목이 없어요</div></div>
+</div>
+</section>
+
+<!-- ══════════════════════ 연금 ══════════════════════ -->
+<section class="tab-section" id="tab-pension">
+<div class="sub-wrap">
+  <div class="total-row">
+    <span class="total-label">연금 잔액 합계</span>
+    <span class="total-amount" id="pension-total">0원</span>
+  </div>
+  <div class="inv-chart-wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span class="inv-chart-title" style="margin-bottom:0">월별 연금 추이</span>
+      <button class="trend-add-btn" onclick="openPensionSnap()">+ 이번달 기록</button>
+    </div>
+    <canvas id="pension-chart" height="150"></canvas>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px" id="pension-chart-legend"></div>
+  </div>
+  <div id="pension-snap-list"></div>
+  <div class="s-section-header" style="margin-top:14px">
+    <span class="s-section-label" style="color:#7BA7D4">남편</span>
+    <span class="sum-badge" id="pension-husband-sum"></span>
+  </div>
+  <button class="btn-add" onclick="openModal('pension','','husband')">＋ 항목 추가</button>
+  <div id="pension-husband-list"><div class="empty-state s-card">항목이 없어요</div></div>
+  <div class="s-section-header" style="margin-top:14px">
+    <span class="s-section-label" style="color:#D4A0B0">아내</span>
+    <span class="sum-badge" id="pension-wife-sum"></span>
+  </div>
+  <button class="btn-add" onclick="openModal('pension','','wife')">＋ 항목 추가</button>
+  <div id="pension-wife-list"><div class="empty-state s-card">항목이 없어요</div></div>
+  <div class="s-section-header" style="margin-top:14px">
+    <span class="s-section-label" style="color:#9DC49A">고니</span>
+    <span class="sum-badge" id="pension-goni-sum"></span>
+  </div>
+  <button class="btn-add" onclick="openModal('pension','','goni')">＋ 항목 추가</button>
+  <div id="pension-goni-list"><div class="empty-state s-card">항목이 없어요</div></div>
+</div>
+</section>
+
+<!-- ══════════════════════ 대출 ══════════════════════ -->
+<section class="tab-section" id="tab-loan">
+<div class="sub-wrap">
+  <div class="total-row">
+    <span class="total-label">대출 잔액 합계</span>
+    <span class="total-amount" id="loan-total">0원</span>
+  </div>
+  <button class="btn-add" onclick="openModal('loan')">＋ 대출 추가</button>
+  <div class="s-card" id="loan-list"><div class="empty-state">항목이 없어요</div></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;margin-bottom:8px">
+    <span class="s-section-label">월별 잔액 기록</span>
+    <button class="trend-add-btn" onclick="openLoanSnap()">+ 이번달 기록</button>
+  </div>
+  <div id="loan-snap-list"></div>
+</div>
+</section>
+
+<!-- ════════════ 모달: 카테고리 (자산현황) ════════════ -->
+<div class="modal-overlay center" id="cat-modal">
+  <div class="modal">
+    <div class="modal-title">카테고리 설정<button class="modal-close" onclick="closeCatModal()">✕</button></div>
+    <div class="sec-title">자산 카테고리 (이름·색상 수정)</div>
+    <div id="cat-list"></div>
+    <button class="btn-save" onclick="saveCats()" style="margin-top:14px">저장</button>
+  </div>
+</div>
+
+<!-- ════════════ 모달: 추이 기록 (자산현황) ════════════ -->
+<div class="modal-overlay center" id="trend-modal">
+  <div class="modal">
+    <div class="modal-title"><span id="trend-modal-title">추이 기록</span><button class="modal-close" onclick="closeTrendModal()">✕</button></div>
+    <div class="field"><label>연월</label><input type="month" id="t-month"></div>
+    <div class="field"><label>총 자산 (원)</label><input type="number" id="t-asset" inputmode="numeric" placeholder="0"></div>
+    <div class="field"><label>총 부채 (원)</label><input type="number" id="t-debt" inputmode="numeric" placeholder="0"></div>
+    <div class="field"><label>순자산 (원) — 직접 입력 또는 자동계산</label><input type="number" id="t-net" inputmode="numeric" placeholder="자산 - 부채 자동계산"></div>
+    <button class="btn-save" onclick="saveTrend()">저장</button>
+    <button class="btn-delete-modal" id="trend-delete-btn" style="display:none" onclick="deleteTrend()">삭제</button>
+  </div>
+</div>
+
+<!-- ════════════ 모달: 예적금 ════════════ -->
+<div class="modal-overlay" id="modal-savings">
+  <div class="modal">
+    <div class="modal-title"><span id="savings-modal-title">예적금 추가</span></div>
+    <input type="hidden" id="savings-edit-id">
+    <div class="form-group"><label class="form-label">이름</label><input class="form-input" id="s-name" placeholder="예: 청년희망적금"></div>
+    <div class="form-group"><label class="form-label">유형</label>
+      <select class="form-select" id="s-type"><option value="적금">적금</option><option value="예금">예금</option></select>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">금액 (원)</label><input class="form-input" id="s-amount" type="number" placeholder="0"></div>
+      <div class="form-group"><label class="form-label">금리 (%)</label><input class="form-input" id="s-rate" type="number" step="0.01" placeholder="0.00"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">시작일</label><input class="form-input" id="s-start" type="date"></div>
+      <div class="form-group"><label class="form-label">만기일</label><input class="form-input" id="s-end" type="date"></div>
+    </div>
+    <div class="form-group"><label class="form-label">메모</label><input class="form-input" id="s-memo" placeholder="자유롭게"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('savings')">취소</button>
+      <button class="btn-primary" onclick="saveSavings()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ 모달: 투자 ════════════ -->
+<div class="modal-overlay" id="modal-invest">
+  <div class="modal">
+    <div class="modal-title"><span id="invest-modal-title">투자 항목 추가</span></div>
+    <input type="hidden" id="invest-edit-id">
+    <div class="form-group"><label class="form-label">이름</label><input class="form-input" id="i-name" placeholder="예: 삼성전자, S&amp;P500 ETF"></div>
+    <div class="form-group"><label class="form-label">유형</label>
+      <select class="form-select" id="i-type"><option value="주식">주식</option><option value="연금">연금</option><option value="기타">기타</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">현재 평가액 (원)</label><input class="form-input" id="i-amount" type="number" placeholder="0"></div>
+    <div class="form-group"><label class="form-label">기준 월 (YYYY-MM)</label><input class="form-input" id="i-month" type="month"></div>
+    <div class="form-group"><label class="form-label">메모</label><input class="form-input" id="i-memo" placeholder="자유롭게"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('invest')">취소</button>
+      <button class="btn-primary" onclick="saveInvest()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ 모달: 부동산 ════════════ -->
+<div class="modal-overlay" id="modal-property">
+  <div class="modal">
+    <div class="modal-title"><span id="property-modal-title">부동산 추가</span></div>
+    <input type="hidden" id="property-edit-id">
+    <div class="form-group"><label class="form-label">주소</label><input class="form-input" id="p-addr" placeholder="예: 서울시 마포구 xx동 xx호"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">유형</label>
+        <select class="form-select" id="p-type"><option>아파트</option><option>오피스텔</option><option>빌라</option><option>단독주택</option><option>기타</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">구분</label>
+        <select class="form-select" id="p-section"><option value="jeonse">전세보증금</option><option value="jaga">자가 시세</option></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">금액 (원)</label><input class="form-input" id="p-deposit" type="number" placeholder="0"></div>
+      <div class="form-group"><label class="form-label">평형</label><input class="form-input" id="p-size" placeholder="예: 24평"></div>
+    </div>
+    <div class="form-group"><label class="form-label">메모</label><textarea class="form-textarea" id="p-memo" placeholder="특이사항, 임장 기록 등"></textarea></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('property')">취소</button>
+      <button class="btn-primary" onclick="saveProperty()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ 모달: 연금 ════════════ -->
+<div class="modal-overlay" id="modal-pension">
+  <div class="modal">
+    <div class="modal-title"><span id="pension-modal-title">연금 추가</span></div>
+    <input type="hidden" id="pension-edit-id">
+    <input type="hidden" id="pension-owner">
+    <div class="form-group"><label class="form-label">이름</label><input class="form-input" id="pe-name" placeholder="예: 국민연금, 퇴직연금 IRP"></div>
+    <div class="form-group"><label class="form-label">유형</label>
+      <select class="form-select" id="pe-type"><option value="연금저축">연금저축</option><option value="ISA">ISA</option><option value="국민연금">국민연금</option><option value="IRP">IRP</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">잔액 (원)</label><input class="form-input" id="pe-total" type="number" placeholder="0"></div>
+    <div class="form-group"><label class="form-label">메모</label><input class="form-input" id="pe-memo" placeholder="자유롭게"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('pension')">취소</button>
+      <button class="btn-primary" onclick="savePension()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ 모달: 연금 월별 스냅샷 ════════════ -->
+<div class="modal-overlay" id="modal-pension-snap">
+  <div class="modal">
+    <div class="modal-title"><span id="pension-snap-modal-title">연금 월별 기록</span></div>
+    <input type="hidden" id="pension-snap-edit-id">
+    <div class="form-group"><label class="form-label">기준 월</label><input class="form-input" id="ps-month" type="month"></div>
+    <div class="form-group"><label class="form-label">남편 총액 (원)</label><input class="form-input" id="ps-husband" type="number" placeholder="0"></div>
+    <div class="form-group"><label class="form-label">아내 총액 (원)</label><input class="form-input" id="ps-wife" type="number" placeholder="0"></div>
+    <div class="form-group"><label class="form-label">고니 총액 (원)</label><input class="form-input" id="ps-goni" type="number" placeholder="0"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="document.getElementById('modal-pension-snap').classList.remove('open')">취소</button>
+      <button class="btn-primary" onclick="savePensionSnap()">저장</button>
+    </div>
+    <button class="btn-delete-modal" id="pension-snap-delete-btn" style="display:none" onclick="deletePensionSnap()">삭제</button>
+  </div>
+</div>
+
+<!-- ════════════ 모달: 대출 월별 스냅샷 ════════════ -->
+<div class="modal-overlay" id="modal-loan-snap">
+  <div class="modal">
+    <div class="modal-title"><span>대출 월별 기록</span></div>
+    <input type="hidden" id="loan-snap-edit-id">
+    <div class="form-group"><label class="form-label">기준 월</label><input class="form-input" id="ls-month" type="month"></div>
+    <div class="form-group"><label class="form-label">대출 잔액 합계 (원)</label><input class="form-input" id="ls-balance" type="number" placeholder="0"></div>
+    <div class="form-group"><label class="form-label">메모</label><input class="form-input" id="ls-memo" placeholder="자유롭게"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="document.getElementById('modal-loan-snap').classList.remove('open')">취소</button>
+      <button class="btn-primary" onclick="saveLoanSnap()">저장</button>
+    </div>
+    <button class="btn-delete-modal" id="loan-snap-delete-btn" style="display:none" onclick="deleteLoanSnap()">삭제</button>
+  </div>
+</div>
+
+<!-- ════════════ 모달: 대출 ════════════ -->
+<div class="modal-overlay" id="modal-loan">
+  <div class="modal">
+    <div class="modal-title"><span id="loan-modal-title">대출 추가</span></div>
+    <input type="hidden" id="loan-edit-id">
+    <div class="form-group"><label class="form-label">이름</label><input class="form-input" id="l-name" placeholder="예: 주택담보대출, 신용대출"></div>
+    <div class="form-group"><label class="form-label">금융기관</label><input class="form-input" id="l-bank" placeholder="예: KB국민은행"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">잔액 (원)</label><input class="form-input" id="l-balance" type="number" placeholder="0"></div>
+      <div class="form-group"><label class="form-label">금리 (%)</label><input class="form-input" id="l-rate" type="number" step="0.01" placeholder="0.00"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">월 상환액 (원)</label><input class="form-input" id="l-monthly" type="number" placeholder="0"></div>
+      <div class="form-group"><label class="form-label">만기일</label><input class="form-input" id="l-end" type="date"></div>
+    </div>
+    <div class="form-group"><label class="form-label">메모</label><input class="form-input" id="l-memo" placeholder="자유롭게"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('loan')">취소</button>
+      <button class="btn-primary" onclick="saveLoan()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════
+   유틸
+════════════════════════════════════════ */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+const fmt = n => Number(n||0).toLocaleString('ko-KR');
+
+function fmtBig(n) {
+  const neg = n < 0; n = Math.abs(Math.round(n));
+  if (n === 0) return '0원';
+  const uk = Math.floor(n / 100000000);
+  const man = Math.floor((n % 100000000) / 10000);
+  let r = '';
+  if (uk > 0) r += uk + '억 ';
+  if (man > 0) r += fmt(man) + '만 ';
+  if (!uk && !man) r += fmt(n);
+  return (neg ? '-' : '') + r.trim() + '원';
+}
+
+function fmtShort(n) {
+  const v = Number(n||0);
+  if (v >= 1e8) return (v/1e8).toFixed(1).replace(/\.0$/,'') + '억';
+  if (v >= 1e4) return Math.floor(v/1e4) + '만';
+  return v.toLocaleString('ko-KR');
+}
+
+function dday(dateStr) {
+  if (!dateStr) return null;
+  const diff = Math.ceil((new Date(dateStr) - new Date()) / 86400000);
+  if (diff < 0) return { label: '만기', cls: 'badge-gray' };
+  if (diff === 0) return { label: 'D-Day', cls: 'badge-orange' };
+  return { label: `D-${diff}`, cls: diff <= 30 ? 'badge-orange' : 'badge-green' };
+}
+
+/* ════════════════════════════════════════
+   탭
+════════════════════════════════════════ */
+const TAB_IDS = ['overview','savings','invest','property','pension','loan'];
+
+function switchTab(id) {
+  document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  TAB_IDS.forEach((tid, i) => {
+    if (tid === id) document.querySelectorAll('.tab-btn')[i].classList.add('active');
+  });
+  if (id === 'overview') render();
+  if (id === 'invest') drawInvestChart();
+  if (id === 'pension') { renderPensionSnaps(); drawPensionChart(); }
+}
+
+/* ════════════════════════════════════════
+   localStorage
+════════════════════════════════════════ */
+const DEFAULT_CATS = [
+  { name: '현금·입출금', color: '#A8C5DA' },
+  { name: '예적금',      color: '#B5D5C5' },
+  { name: '투자·주식',   color: '#D4B8E0' },
+  { name: '부동산 보증금', color: '#F2C4A0' },
+  { name: '기타 자산',   color: '#C8C8C8' },
+];
+
+function loadCats()   { return JSON.parse(localStorage.getItem('asset_cats')||'null') || JSON.parse(JSON.stringify(DEFAULT_CATS)); }
+function loadOvData() { return JSON.parse(localStorage.getItem('asset_data')||'{"values":[0,0,0,0,0],"loan":0,"dother":0,"updated":""}'); }
+function saveOvData(d){ localStorage.setItem('asset_data', JSON.stringify(d)); }
+function loadTrends() { return JSON.parse(localStorage.getItem('asset_trends')||'[]'); }
+function saveTrends(t){ localStorage.setItem('asset_trends', JSON.stringify(t)); }
+
+const KEYS = { savings:'asset_savings', invest:'asset_invest', property:'asset_property', pension:'asset_pension', loan:'asset_loan' };
+function loadData(type) { try { return JSON.parse(localStorage.getItem(KEYS[type])||'[]'); } catch { return []; } }
+function saveData(type, arr) { localStorage.setItem(KEYS[type], JSON.stringify(arr)); }
+
+/* ════════════════════════════════════════
+   모달
+════════════════════════════════════════ */
+/* openModal moved to pension section */
+function closeModal(type) { document.getElementById('modal-' + type).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+function clearForm(type) {
+  const map = {
+    savings: ['savings-edit-id','s-name','s-amount','s-rate','s-start','s-end','s-memo'],
+    invest:  ['invest-edit-id','i-name','i-amount','i-month','i-memo'],
+    property:['property-edit-id','p-addr','p-size','p-deposit','p-memo'],
+    pension: ['pension-edit-id','pension-owner','pe-name','pe-total','pe-memo'],
+    loan:    ['loan-edit-id','l-name','l-bank','l-balance','l-rate','l-monthly','l-end','l-memo'],
+  };
+  (map[type]||[]).forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+}
+
+function loadFormData(type, id) {
+  const items = loadData(type);
+  const item = items.find(x => x.id === id);
+  if (!item) return;
+  if (type === 'savings') {
+    document.getElementById('savings-edit-id').value = id;
+    document.getElementById('s-name').value = item.name||'';
+    document.getElementById('s-type').value = item.stype||'적금';
+    document.getElementById('s-amount').value = item.amount||'';
+    document.getElementById('s-rate').value = item.rate||'';
+    document.getElementById('s-start').value = item.start||'';
+    document.getElementById('s-end').value = item.end||'';
+    document.getElementById('s-memo').value = item.memo||'';
+  } else if (type === 'invest') {
+    document.getElementById('invest-edit-id').value = id;
+    document.getElementById('i-name').value = item.name||'';
+    document.getElementById('i-type').value = item.itype||'주식';
+    document.getElementById('i-amount').value = item.amount||'';
+    document.getElementById('i-month').value = item.month||'';
+    document.getElementById('i-memo').value = item.memo||'';
+  } else if (type === 'property') {
+    document.getElementById('property-edit-id').value = id;
+    document.getElementById('p-addr').value = item.addr||'';
+    document.getElementById('p-type').value = item.ptype||'아파트';
+    document.getElementById('p-section').value = item.section||'jeonse';
+    document.getElementById('p-size').value = item.size||'';
+    document.getElementById('p-deposit').value = item.deposit||'';
+    document.getElementById('p-memo').value = item.memo||'';
+  } else if (type === 'pension') {
+    document.getElementById('pension-edit-id').value = id;
+    document.getElementById('pension-owner').value = item.owner||'husband';
+    document.getElementById('pe-name').value = item.name||'';
+    document.getElementById('pe-type').value = item.petype||'연금저축';
+    document.getElementById('pe-total').value = item.total||'';
+    document.getElementById('pe-memo').value = item.memo||'';
+  } else if (type === 'loan') {
+    document.getElementById('loan-edit-id').value = id;
+    document.getElementById('l-name').value = item.name||'';
+    document.getElementById('l-bank').value = item.bank||'';
+    document.getElementById('l-balance').value = item.balance||'';
+    document.getElementById('l-rate').value = item.rate||'';
+    document.getElementById('l-monthly').value = item.monthly||'';
+    document.getElementById('l-end').value = item.end||'';
+    document.getElementById('l-memo').value = item.memo||'';
+  }
+}
+
+function deleteItem(type, id) {
+  if (!confirm('삭제할까요?')) return;
+  saveData(type, loadData(type).filter(x => x.id !== id));
+  renderSub();
+}
+
+/* ════════════════════════════════════════
+   저장
+════════════════════════════════════════ */
+function saveSavings() {
+  const editId = document.getElementById('savings-edit-id').value;
+  const item = { id: editId||uid(), name: document.getElementById('s-name').value.trim(), stype: document.getElementById('s-type').value, amount: Number(document.getElementById('s-amount').value)||0, rate: document.getElementById('s-rate').value, start: document.getElementById('s-start').value, end: document.getElementById('s-end').value, memo: document.getElementById('s-memo').value.trim() };
+  if (!item.name) { alert('이름을 입력해주세요'); return; }
+  let arr = loadData('savings');
+  arr = editId ? arr.map(x => x.id===editId ? item : x) : [...arr, item];
+  saveData('savings', arr); closeModal('savings'); renderSavings();
+}
+
+function saveInvest() {
+  const editId = document.getElementById('invest-edit-id').value;
+  const item = { id: editId||uid(), name: document.getElementById('i-name').value.trim(), itype: document.getElementById('i-type').value, amount: Number(document.getElementById('i-amount').value)||0, month: document.getElementById('i-month').value, memo: document.getElementById('i-memo').value.trim() };
+  if (!item.name) { alert('이름을 입력해주세요'); return; }
+  let arr = loadData('invest');
+  arr = editId ? arr.map(x => x.id===editId ? item : x) : [...arr, item];
+  saveData('invest', arr); closeModal('invest'); renderInvest();
+}
+
+function saveProperty() {
+  const editId = document.getElementById('property-edit-id').value;
+  const item = { id: editId||uid(), addr: document.getElementById('p-addr').value.trim(), ptype: document.getElementById('p-type').value, section: document.getElementById('p-section').value, size: document.getElementById('p-size').value.trim(), deposit: Number(document.getElementById('p-deposit').value)||0, memo: document.getElementById('p-memo').value.trim() };
+  if (!item.addr) { alert('주소를 입력해주세요'); return; }
+  let arr = loadData('property');
+  arr = editId ? arr.map(x => x.id===editId ? item : x) : [...arr, item];
+  saveData('property', arr); closeModal('property'); renderProperty();
+}
+
+function savePension() {
+  const editId = document.getElementById('pension-edit-id').value;
+  const owner = document.getElementById('pension-owner').value || 'husband';
+  const item = { id: editId||uid(), owner, name: document.getElementById('pe-name').value.trim(), petype: document.getElementById('pe-type').value, total: Number(document.getElementById('pe-total').value)||0, memo: document.getElementById('pe-memo').value.trim() };
+  if (!item.name) { alert('이름을 입력해주세요'); return; }
+  let arr = loadData('pension');
+  arr = editId ? arr.map(x => x.id===editId ? item : x) : [...arr, item];
+  saveData('pension', arr); closeModal('pension'); renderPension();
+}
+
+function saveLoan() {
+  const editId = document.getElementById('loan-edit-id').value;
+  const item = { id: editId||uid(), name: document.getElementById('l-name').value.trim(), bank: document.getElementById('l-bank').value.trim(), balance: Number(document.getElementById('l-balance').value)||0, rate: document.getElementById('l-rate').value, monthly: Number(document.getElementById('l-monthly').value)||0, end: document.getElementById('l-end').value, memo: document.getElementById('l-memo').value.trim() };
+  if (!item.name) { alert('이름을 입력해주세요'); return; }
+  let arr = loadData('loan');
+  arr = editId ? arr.map(x => x.id===editId ? item : x) : [...arr, item];
+  saveData('loan', arr); closeModal('loan'); renderLoan(); renderLoanSnaps();
+}
+
+/* ════════════════════════════════════════
+   자산현황 렌더 (기존 로직 그대로)
+════════════════════════════════════════ */
+function makeCardEditable(el, key, isDebt) {
+  el.addEventListener('click', () => {
+    const data = loadOvData();
+    const cur = isDebt ? (data[key]||0) : (data.values ? data.values[parseInt(key)] : 0);
+    const inp = el.querySelector('.card-input') || el.querySelector('.nw-card-value');
+    const valueDiv = el.querySelector('.nw-card-value') || el.querySelector('[class*="card-value"]');
+    const input = document.createElement('input');
+    input.className = 'card-input';
+    input.type = 'number';
+    input.value = cur || '';
+    input.placeholder = '0';
+    if (valueDiv) valueDiv.replaceWith(input);
+    input.focus();
+    const done = () => {
+      const val = +input.value || 0;
+      const d = loadOvData();
+      if (isDebt) { d[key] = val; }
+      else { if (!d.values) d.values=[0,0,0,0,0]; d.values[parseInt(key)] = val; }
+      d.updated = new Date().toLocaleDateString('ko-KR');
+      saveOvData(d); render();
+    };
+    input.addEventListener('blur', done);
+    input.addEventListener('keydown', e => { if (e.key==='Enter') { e.preventDefault(); input.blur(); } });
+  });
+}
+
+function drawDonut(values, cats, total) {
+  const canvas = document.getElementById('donut');
+  const ctx = canvas.getContext('2d');
+  const W = 300, cx = 150, cy = 150, r = 98, inner = 60;
+  ctx.clearRect(0,0,W,W);
+
+  if (total === 0) {
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+    ctx.strokeStyle='#E4E1DA'; ctx.lineWidth=38; ctx.stroke();
+    ctx.fillStyle='#B5B2AB'; ctx.font='12px Apple SD Gothic Neo,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('자산을 입력해 주세요', cx, cy);
+    return;
+  }
+
+  let start = -Math.PI/2;
+  values.forEach((val,i) => {
+    if (!val) return;
+    const angle = (val/total)*Math.PI*2;
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r,start,start+angle);
+    ctx.closePath(); ctx.fillStyle=cats[i].color; ctx.fill();
+    start += angle;
+  });
+
+  ctx.beginPath(); ctx.arc(cx,cy,inner,0,Math.PI*2);
+  ctx.fillStyle='#fff'; ctx.fill();
+  ctx.fillStyle='#8C8880'; ctx.font='11px Apple SD Gothic Neo,sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('총 자산', cx, cy-10);
+  ctx.fillStyle='#2C2A27'; ctx.font='bold 13px Apple SD Gothic Neo,sans-serif';
+  ctx.fillText(fmtBig(total), cx, cy+8);
+
+  start = -Math.PI/2;
+  values.forEach((val,i) => {
+    if (!val) return;
+    const angle = (val/total)*Math.PI*2;
+    const pct = Math.round(val/total*100);
+    if (pct >= 4) {
+      const mid = start+angle/2;
+      const cos=Math.cos(mid), sin=Math.sin(mid);
+      const x1=cx+r*cos, y1=cy+r*sin;
+      const x2=cx+(r+14)*cos, y2=cy+(r+14)*sin;
+      const labelR=r+28;
+      let lx=cx+labelR*cos, ly=cy+labelR*sin;
+      lx=Math.max(44,Math.min(W-44,lx));
+      ly=Math.max(14,Math.min(W-14,ly));
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.lineTo(lx,ly);
+      ctx.strokeStyle=cats[i].color; ctx.lineWidth=1.2; ctx.stroke();
+      ctx.fillStyle='#2C2A27'; ctx.font='bold 10px Apple SD Gothic Neo,sans-serif';
+      ctx.textAlign=lx<cx?'right':'left'; ctx.textBaseline='middle';
+      ctx.fillText(cats[i].name, lx+(lx<cx?-3:3), ly-7);
+      ctx.fillStyle='#8C8880'; ctx.font='10px Apple SD Gothic Neo,sans-serif';
+      ctx.fillText(pct+'%', lx+(lx<cx?-3:3), ly+6);
+    }
+    start+=angle;
+  });
+}
+
+function drawTrend(trends) {
+  const canvas = document.getElementById('trend-chart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth||400, H=180;
+  canvas.width=W; canvas.height=H;
+  ctx.clearRect(0,0,W,H);
+
+  if (trends.length < 2) {
+    ctx.fillStyle='#B5B2AB'; ctx.font='12px Apple SD Gothic Neo,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(trends.length===0?'+ 기록 버튼으로 추이를 기록해 보세요':'2개 이상 기록하면 그래프가 그려져요', W/2, H/2);
+    return;
+  }
+
+  const pad={t:16,r:12,b:28,l:12};
+  const gW=W-pad.l-pad.r, gH=H-pad.t-pad.b;
+  const allVals=trends.flatMap(t=>[t.asset||0,t.debt||0,t.net||0]);
+  const minV=Math.min(...allVals), maxV=Math.max(...allVals);
+  const range=maxV-minV||1;
+  const px=i=>pad.l+(i/(trends.length-1))*gW;
+  const py=v=>pad.t+gH-((v-minV)/range)*gH;
+
+  ctx.strokeStyle='#E4E1DA'; ctx.lineWidth=0.5;
+  [0,0.5,1].forEach(r=>{ const y=pad.t+gH*(1-r); ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+gW,y); ctx.stroke(); });
+
+  const lines=[{key:'asset',color:'#E8957A',label:'자산'},{key:'debt',color:'#A8C5DA',label:'부채'},{key:'net',color:'#7EB8A4',label:'순자산'}];
+  lines.forEach(({key,color})=>{
+    ctx.beginPath();
+    trends.forEach((t,i)=>{ const v=t[key]||0; i===0?ctx.moveTo(px(i),py(v)):ctx.lineTo(px(i),py(v)); });
+    ctx.strokeStyle=color; ctx.lineWidth=2; ctx.stroke();
+    trends.forEach((t,i)=>{ ctx.beginPath(); ctx.arc(px(i),py(t[key]||0),3.5,0,Math.PI*2); ctx.fillStyle=color; ctx.fill(); });
+  });
+
+  trends.forEach((t,i)=>{ ctx.fillStyle='#8C8880'; ctx.font='9px Apple SD Gothic Neo,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='top'; ctx.fillText(t.month.slice(2),px(i),pad.t+gH+5); });
+
+  const legY=pad.t-2;
+  lines.forEach(({color,label},i)=>{ const lx=pad.l+i*60; ctx.fillStyle=color; ctx.fillRect(lx,legY,10,6); ctx.fillStyle='#8C8880'; ctx.font='9px Apple SD Gothic Neo,sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(label,lx+13,legY+3); });
+}
+
+function render() {
+  const cats=loadCats(), data=loadOvData();
+  const values=data.values||cats.map(()=>0);
+  const totalAsset=values.reduce((s,v)=>s+v,0);
+  const totalDebt=(data.loan||0)+(data.dother||0);
+  const net=totalAsset-totalDebt;
+
+  document.getElementById('nw-value').textContent=fmtBig(net);
+  document.getElementById('nw-asset').textContent=fmtBig(totalAsset);
+  document.getElementById('nw-debt').textContent=fmtBig(totalDebt);
+  document.getElementById('nw-updated').textContent=data.updated?data.updated+' 기준':'';
+
+  const assetRow=document.getElementById('asset-cards');
+  assetRow.innerHTML=cats.map((c,i)=>
+    `<div class="nw-overview-card" id="ac-${i}">
+      <div class="card-label"><span style="width:8px;height:8px;border-radius:50%;background:${c.color};display:inline-block;flex-shrink:0"></span>${c.name}</div>
+      <div class="nw-card-value" style="font-size:16px;font-weight:700">${fmt(values[i]||0)}원</div>
+    </div>`).join('');
+  cats.forEach((_,i)=>makeCardEditable(document.getElementById('ac-'+i), String(i), false));
+  document.getElementById('asset-subtotal').textContent=fmt(totalAsset)+'원';
+
+  const debtRow=document.getElementById('debt-cards');
+  debtRow.innerHTML=
+    `<div class="nw-overview-card" id="dc-loan"><div class="card-label">대출 잔액</div><div class="nw-card-value" style="font-size:16px;font-weight:700;color:var(--accent-out)">${fmt(data.loan||0)}원</div></div>
+     <div class="nw-overview-card" id="dc-other"><div class="card-label">기타 부채</div><div class="nw-card-value" style="font-size:16px;font-weight:700;color:var(--accent-out)">${fmt(data.dother||0)}원</div></div>`;
+  makeCardEditable(document.getElementById('dc-loan'),'loan',true);
+  makeCardEditable(document.getElementById('dc-other'),'dother',true);
+  document.getElementById('debt-subtotal').textContent=fmt(totalDebt)+'원';
+
+  drawDonut(values,cats,totalAsset);
+
+  document.getElementById('legend').innerHTML=cats.map((c,i)=>
+    `<div class="legend-item"><div class="legend-dot" style="background:${c.color}"></div>${c.name}</div>`).join('');
+
+  const trends=loadTrends();
+  drawTrend(trends);
+  document.getElementById('trend-list').innerHTML=[...trends].reverse().slice(0,5).map(t=>
+    `<div class="trend-item" onclick="openTrendModal('${t.id}')">
+      <span class="trend-month">${t.month}</span>
+      <span style="display:flex;gap:12px;font-size:12px">
+        <span style="color:#E8957A">${fmtBig(t.asset||0)}</span>
+        <span style="color:#A8C5DA">${fmtBig(t.debt||0)}</span>
+        <span style="color:#7EB8A4;font-weight:700">${fmtBig(t.net||0)}</span>
+      </span>
+    </div>`).join('');
+}
+
+/* ════════════════════════════════════════
+   자산현황 모달 (카테고리·추이)
+════════════════════════════════════════ */
+function openCatModal() {
+  const cats=loadCats();
+  document.getElementById('cat-list').innerHTML=cats.map((c,i)=>
+    `<div class="cat-item">
+      <input type="color" class="cat-color-input" id="cc-${i}" value="${c.color}">
+      <input type="text" class="cat-name-input" id="cn-${i}" value="${c.name}">
+    </div>`).join('');
+  document.getElementById('cat-modal').classList.add('open');
+}
+function closeCatModal() { document.getElementById('cat-modal').classList.remove('open'); }
+function saveCats() {
+  const n=loadCats().length;
+  const cats=Array.from({length:n},(_,i)=>({ name:document.getElementById('cn-'+i).value.trim()||'항목'+(i+1), color:document.getElementById('cc-'+i).value }));
+  localStorage.setItem('asset_cats',JSON.stringify(cats));
+  closeCatModal(); render();
+}
+
+let editingTrendId=null;
+function openTrendModal(id) {
+  editingTrendId=id||null;
+  if (id) {
+    const t=loadTrends().find(x=>x.id===id);
+    document.getElementById('trend-modal-title').textContent='추이 수정';
+    document.getElementById('trend-delete-btn').style.display='';
+    document.getElementById('t-month').value=t.month;
+    document.getElementById('t-asset').value=t.asset||'';
+    document.getElementById('t-debt').value=t.debt||'';
+    document.getElementById('t-net').value=t.net||'';
+  } else {
+    document.getElementById('trend-modal-title').textContent='추이 기록';
+    document.getElementById('trend-delete-btn').style.display='none';
+    document.getElementById('t-month').value=new Date().toISOString().slice(0,7);
+    document.getElementById('t-asset').value='';
+    document.getElementById('t-debt').value='';
+    document.getElementById('t-net').value='';
+  }
+  document.getElementById('trend-modal').classList.add('open');
+}
+function closeTrendModal() { document.getElementById('trend-modal').classList.remove('open'); }
+function saveTrend() {
+  const month=document.getElementById('t-month').value;
+  if (!month) { alert('연월을 입력해 주세요.'); return; }
+  const asset=+document.getElementById('t-asset').value||0;
+  const debt=+document.getElementById('t-debt').value||0;
+  const netInput=document.getElementById('t-net').value;
+  const net=netInput?+netInput:(asset-debt);
+  let trends=loadTrends();
+  const item={id:editingTrendId||Date.now().toString(36),month,asset,debt,net};
+  if (editingTrendId) trends=trends.map(t=>t.id===editingTrendId?item:t);
+  else trends.push(item);
+  trends.sort((a,b)=>a.month.localeCompare(b.month));
+  saveTrends(trends); closeTrendModal(); render();
+}
+function deleteTrend() {
+  if (!confirm('삭제할까요?')) return;
+  saveTrends(loadTrends().filter(t=>t.id!==editingTrendId));
+  closeTrendModal(); render();
+}
+
+/* ════════════════════════════════════════
+   예적금~대출 렌더
+════════════════════════════════════════ */
+function renderSavings() {
+  const all=loadData('savings');
+  const jg=all.filter(x=>x.stype==='적금');
+  const yg=all.filter(x=>x.stype==='예금');
+  document.getElementById('savings-total').textContent=fmtBig(all.reduce((s,x)=>s+x.amount,0));
+
+  const renderList=(items,listId,sumId)=>{
+    const el=document.getElementById(listId);
+    document.getElementById(sumId).textContent=items.length?fmtBig(items.reduce((s,x)=>s+x.amount,0)):'';
+    if (!items.length) { el.innerHTML='<div class="empty-state">항목이 없어요</div>'; return; }
+    el.innerHTML=items.map(item=>{
+      const dd=dday(item.end);
+      return `<div class="list-row">
+        <div class="row-left">
+          <span class="row-name">${item.name}</span>
+          <span class="row-meta">${item.rate?item.rate+'%':''} ${item.end?'· 만기 '+item.end:''}</span>
+        </div>
+        <div class="row-right">
+          <span class="row-amount">${fmtShort(item.amount)}</span>
+          ${dd?`<span class="badge ${dd.cls}">${dd.label}</span>`:''}
+          <div class="row-actions">
+            <button class="btn-icon" onclick="openModal('savings','${item.id}')">✎</button>
+            <button class="btn-icon" onclick="deleteItem('savings','${item.id}')">✕</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  };
+  renderList(jg,'jeokgeum-list','jeokgeum-sum');
+  renderList(yg,'yegeum-list','yegeum-sum');
+}
+
+function renderInvest() {
+  const all=loadData('invest');
+  document.getElementById('invest-total').textContent=fmtBig(all.reduce((s,x)=>s+x.amount,0));
+  const el=document.getElementById('invest-list');
+  if (!all.length) { el.innerHTML='<div class="empty-state">항목이 없어요</div>'; drawInvestChart(); return; }
+  el.innerHTML=all.map(item=>`
+    <div class="list-row">
+      <div class="row-left">
+        <span class="row-name">${item.name}</span>
+        <span class="row-meta inv-${item.itype}">${item.itype}${item.month?' · '+item.month:''}</span>
+      </div>
+      <div class="row-right">
+        <span class="row-amount">${fmtShort(item.amount)}</span>
+        <div class="row-actions">
+          <button class="btn-icon" onclick="openModal('invest','${item.id}')">✎</button>
+          <button class="btn-icon" onclick="deleteItem('invest','${item.id}')">✕</button>
+        </div>
+      </div>
+    </div>`).join('');
+  drawInvestChart();
+}
+
+function renderProperty() {
+  const all=loadData('property');
+  const jeonse=all.filter(x=>x.section==='jeonse');
+  const jaga=all.filter(x=>x.section==='jaga');
+  const total=all.reduce((s,x)=>s+x.deposit,0);
+  document.getElementById('property-total').textContent=fmtBig(total);
+  document.getElementById('jeonse-sum').textContent=jeonse.length?fmtBig(jeonse.reduce((s,x)=>s+x.deposit,0)):'';
+  document.getElementById('jaga-sum').textContent=jaga.length?fmtBig(jaga.reduce((s,x)=>s+x.deposit,0)):'';
+  const makeCard=item=>`
+    <div class="property-card">
+      <div class="property-top">
+        <div>
+          <div class="property-addr">${item.addr}</div>
+          <div style="margin-top:4px">
+            <span class="badge badge-gray">${item.ptype}</span>
+            ${item.size?`<span class="badge badge-gray" style="margin-left:4px">${item.size}</span>`:''}
+          </div>
+        </div>
+        <div class="row-actions">
+          <button class="btn-icon" onclick="openModal('property','${item.id}')">✎</button>
+          <button class="btn-icon" onclick="deleteItem('property','${item.id}')">✕</button>
+        </div>
+      </div>
+      <div class="property-fields">
+        ${item.deposit?`<div class="property-field"><span class="field-label">${item.section==='jeonse'?'전세보증금':'시세'}</span><span class="field-value">${fmtShort(item.deposit)}</span></div>`:''}
+      </div>
+      ${item.memo?`<div class="property-memo">${item.memo}</div>`:''}
+    </div>`;
+  document.getElementById('property-jeonse-list').innerHTML=jeonse.length?jeonse.map(makeCard).join(''):'<div class="empty-state s-card">항목이 없어요</div>';
+  document.getElementById('property-jaga-list').innerHTML=jaga.length?jaga.map(makeCard).join(''):'<div class="empty-state s-card">항목이 없어요</div>';
+}
+
+/* ═══════════════════════════════════════════
+   연금 - 섹션별 렌더 + 차트 + 스냅샷
+═══════════════════════════════════════════ */
+const PENSION_COLORS = {
+  husband: '#A8C4E0',
+  wife:    '#E0A8BE',
+  goni:    '#A8D4A6',
+  total:   '#C0392B'
+};
+const PENSION_LABELS = { husband:'남편', wife:'아내', goni:'고니', total:'전체' };
+
+function loadPensionSnaps() { try { return JSON.parse(localStorage.getItem('asset_pension_snaps')||'[]'); } catch { return []; } }
+function savePensionSnaps(a) { localStorage.setItem('asset_pension_snaps', JSON.stringify(a)); }
+function loadLoanSnaps() { try { return JSON.parse(localStorage.getItem('asset_loan_snaps')||'[]'); } catch { return []; } }
+function saveLoanSnaps(a) { localStorage.setItem('asset_loan_snaps', JSON.stringify(a)); }
+
+function openModal(type, id, owner) {
+  clearForm(type);
+  const titles = { savings:'예적금', invest:'투자 항목', property:'부동산', pension:'연금', loan:'대출' };
+  document.getElementById(`${type}-modal-title`).textContent = (id ? titles[type]+' 수정' : titles[type]+' 추가');
+  if (type === 'pension' && owner) {
+    document.getElementById('pension-owner').value = owner;
+    const ownerLabel = PENSION_LABELS[owner] || '';
+    document.getElementById('pension-modal-title').textContent = (id ? ownerLabel+' 연금 수정' : ownerLabel+' 연금 추가');
+  }
+  if (id) loadFormData(type, id);
+  document.getElementById('modal-' + type).classList.add('open');
+}
+
+function renderPension() {
+  const all = loadData('pension');
+  const owners = ['husband','wife','goni'];
+  const sums = {};
+  owners.forEach(o => {
+    sums[o] = all.filter(x=>x.owner===o).reduce((s,x)=>s+x.total,0);
+    document.getElementById(`pension-${o}-sum`).textContent = sums[o] ? fmtBig(sums[o]) : '';
+  });
+  document.getElementById('pension-total').textContent = fmtBig(Object.values(sums).reduce((s,v)=>s+v,0));
+
+  const makeRows = (items, owner) => {
+    const el = document.getElementById(`pension-${owner}-list`);
+    if (!items.length) { el.innerHTML='<div class="empty-state s-card">항목이 없어요</div>'; return; }
+    el.innerHTML=`<div class="s-card">${items.map(item=>`
+      <div class="list-row">
+        <div class="row-left">
+          <span class="row-name">${item.name}</span>
+          <span class="row-meta">${item.petype}${item.memo?' · '+item.memo:''}</span>
+        </div>
+        <div class="row-right">
+          <span class="row-amount">${fmtBig(item.total)}</span>
+          <div class="row-actions">
+            <button class="btn-icon" onclick="openModal('pension','${item.id}','${owner}')">✎</button>
+            <button class="btn-icon" onclick="deleteItem('pension','${item.id}')">✕</button>
+          </div>
+        </div>
+      </div>`).join('')}</div>`;
+  };
+  owners.forEach(o => makeRows(all.filter(x=>x.owner===o), o));
+  renderPensionSnaps();
+  drawPensionChart();
+}
+
+function renderPensionSnaps() {
+  const snaps = loadPensionSnaps().sort((a,b)=>b.month.localeCompare(a.month)).slice(0,6);
+  const el = document.getElementById('pension-snap-list');
+  if (!snaps.length) { el.innerHTML=''; return; }
+  el.innerHTML=`<div class="s-card" style="margin-bottom:10px">${snaps.map(s=>`
+    <div class="list-row" onclick="editPensionSnap('${s.id}')" style="cursor:pointer">
+      <span class="row-meta" style="font-size:13px;color:var(--text-sub)">${s.month}</span>
+      <div style="display:flex;gap:12px;align-items:center;font-size:12px">
+        <span style="color:#A8C4E0">남 ${fmtShort(s.husband||0)}</span>
+        <span style="color:#E0A8BE">아 ${fmtShort(s.wife||0)}</span>
+        <span style="color:#A8D4A6">고 ${fmtShort(s.goni||0)}</span>
+        <span style="color:#C0392B;font-weight:600">${fmtShort((s.husband||0)+(s.wife||0)+(s.goni||0))}</span>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+let editPensionSnapId = null;
+function openPensionSnap(id) {
+  editPensionSnapId = id || null;
+  document.getElementById('ps-month').value = id
+    ? (loadPensionSnaps().find(x=>x.id===id)||{}).month||''
+    : new Date().toISOString().slice(0,7);
+  if (id) {
+    const s = loadPensionSnaps().find(x=>x.id===id)||{};
+    document.getElementById('ps-husband').value = s.husband||'';
+    document.getElementById('ps-wife').value = s.wife||'';
+    document.getElementById('ps-goni').value = s.goni||'';
+    document.getElementById('pension-snap-delete-btn').style.display='';
+    document.getElementById('pension-snap-modal-title').textContent='연금 기록 수정';
+  } else {
+    ['ps-husband','ps-wife','ps-goni'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('pension-snap-delete-btn').style.display='none';
+    document.getElementById('pension-snap-modal-title').textContent='연금 월별 기록';
+  }
+  document.getElementById('modal-pension-snap').classList.add('open');
+}
+function editPensionSnap(id) { openPensionSnap(id); }
+function savePensionSnap() {
+  const month = document.getElementById('ps-month').value;
+  if (!month) { alert('월을 선택해주세요'); return; }
+  const snap = { id: editPensionSnapId||uid(), month, husband: Number(document.getElementById('ps-husband').value)||0, wife: Number(document.getElementById('ps-wife').value)||0, goni: Number(document.getElementById('ps-goni').value)||0 };
+  let snaps = loadPensionSnaps();
+  if (editPensionSnapId) snaps = snaps.map(x=>x.id===editPensionSnapId?snap:x);
+  else snaps.push(snap);
+  snaps.sort((a,b)=>a.month.localeCompare(b.month));
+  savePensionSnaps(snaps);
+  document.getElementById('modal-pension-snap').classList.remove('open');
+  renderPensionSnaps();
+  drawPensionChart();
+}
+function deletePensionSnap() {
+  if (!confirm('삭제할까요?')) return;
+  savePensionSnaps(loadPensionSnaps().filter(x=>x.id!==editPensionSnapId));
+  document.getElementById('modal-pension-snap').classList.remove('open');
+  renderPensionSnaps(); drawPensionChart();
+}
+
+function drawPensionChart() {
+  const canvas = document.getElementById('pension-chart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const snaps = loadPensionSnaps().sort((a,b)=>a.month.localeCompare(b.month));
+  const W = canvas.offsetWidth||340, H=150;
+  canvas.width=W; canvas.height=H;
+  ctx.clearRect(0,0,W,H);
+
+  if (snaps.length < 2) {
+    ctx.fillStyle='#B5B2AB'; ctx.font='12px Apple SD Gothic Neo,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('+ 이번달 기록으로 추이를 확인해보세요', W/2, H/2);
+    const leg = document.getElementById('pension-chart-legend');
+    if (leg) leg.innerHTML='';
+    return;
+  }
+
+  const months = snaps.map(s=>s.month);
+  const lines = [
+    { key:'husband', color: PENSION_COLORS.husband, label:'남편' },
+    { key:'wife',    color: PENSION_COLORS.wife,    label:'아내' },
+    { key:'goni',    color: PENSION_COLORS.goni,    label:'고니' },
+    { key:'total',   color: PENSION_COLORS.total,   label:'전체', derive: s=>(s.husband||0)+(s.wife||0)+(s.goni||0) },
+  ];
+
+  const allVals = snaps.flatMap(s => lines.map(l => l.derive ? l.derive(s) : (s[l.key]||0)));
+  const minV = Math.min(...allVals), maxV = Math.max(...allVals);
+  const range = maxV - minV || 1;
+
+  const pad={t:14,r:14,b:28,l:52};
+  const cW=W-pad.l-pad.r, cH=H-pad.t-pad.b;
+  const xPos=i=>pad.l+(i/(months.length-1))*cW;
+  const yPos=v=>pad.t+cH-((v-minV)/range)*cH;
+
+  ctx.strokeStyle='#E4E1DA'; ctx.lineWidth=0.8;
+  [0,.5,1].forEach(r=>{
+    const y=pad.t+cH*(1-r);
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+cW,y); ctx.stroke();
+    ctx.fillStyle='#B5B2AB'; ctx.font='10px sans-serif'; ctx.textAlign='right';
+    ctx.fillText(fmtShort(minV+range*r), pad.l-4, y+4);
+  });
+
+  lines.forEach(line => {
+    const vals = snaps.map(s => line.derive ? line.derive(s) : (s[line.key]||0));
+    ctx.beginPath(); ctx.strokeStyle=line.color;
+    ctx.lineWidth = line.key==='total' ? 2.5 : 1.8;
+    ctx.lineJoin='round';
+    vals.forEach((v,i)=>{ i===0?ctx.moveTo(xPos(i),yPos(v)):ctx.lineTo(xPos(i),yPos(v)); });
+    ctx.stroke();
+    vals.forEach((v,i)=>{
+      ctx.beginPath(); ctx.arc(xPos(i),yPos(v),3.5,0,Math.PI*2);
+      ctx.fillStyle=line.color; ctx.fill();
+      ctx.beginPath(); ctx.arc(xPos(i),yPos(v),1.5,0,Math.PI*2);
+      ctx.fillStyle='#fff'; ctx.fill();
+    });
+  });
+
+  ctx.fillStyle='#B5B2AB'; ctx.font='10px sans-serif'; ctx.textAlign='center';
+  months.forEach((m,i)=>{ ctx.fillText(m.slice(2),xPos(i),H-6); });
+
+  const leg = document.getElementById('pension-chart-legend');
+  if (leg) leg.innerHTML = lines.map(l=>`
+    <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-sub)">
+      <span style="display:inline-block;width:20px;height:3px;background:${l.color};border-radius:2px"></span>${l.label}
+    </span>`).join('');
+}
+
+/* ═══════════════════════════════════════════
+   대출 월별 스냅샷
+═══════════════════════════════════════════ */
+let editLoanSnapId = null;
+function openLoanSnap(id) {
+  editLoanSnapId = id || null;
+  document.getElementById('ls-month').value = id
+    ? (loadLoanSnaps().find(x=>x.id===id)||{}).month||''
+    : new Date().toISOString().slice(0,7);
+  if (id) {
+    const s = loadLoanSnaps().find(x=>x.id===id)||{};
+    document.getElementById('ls-balance').value = s.balance||'';
+    document.getElementById('ls-memo').value = s.memo||'';
+    document.getElementById('loan-snap-delete-btn').style.display='';
+  } else {
+    document.getElementById('ls-balance').value='';
+    document.getElementById('ls-memo').value='';
+    document.getElementById('loan-snap-delete-btn').style.display='none';
+  }
+  document.getElementById('modal-loan-snap').classList.add('open');
+}
+function saveLoanSnap() {
+  const month = document.getElementById('ls-month').value;
+  if (!month) { alert('월을 선택해주세요'); return; }
+  const snap = { id: editLoanSnapId||uid(), month, balance: Number(document.getElementById('ls-balance').value)||0, memo: document.getElementById('ls-memo').value.trim() };
+  let snaps = loadLoanSnaps();
+  if (editLoanSnapId) snaps = snaps.map(x=>x.id===editLoanSnapId?snap:x);
+  else snaps.push(snap);
+  snaps.sort((a,b)=>b.month.localeCompare(a.month));
+  saveLoanSnaps(snaps);
+  document.getElementById('modal-loan-snap').classList.remove('open');
+  renderLoanSnaps();
+}
+function deleteLoanSnap() {
+  if (!confirm('삭제할까요?')) return;
+  saveLoanSnaps(loadLoanSnaps().filter(x=>x.id!==editLoanSnapId));
+  document.getElementById('modal-loan-snap').classList.remove('open');
+  renderLoanSnaps();
+}
+function renderLoanSnaps() {
+  const snaps = loadLoanSnaps().slice(0,12);
+  const el = document.getElementById('loan-snap-list');
+  if (!snaps.length) { el.innerHTML=''; return; }
+  el.innerHTML=`<div class="s-card">${snaps.map(s=>`
+    <div class="list-row" onclick="openLoanSnap('${s.id}')" style="cursor:pointer">
+      <div class="row-left">
+        <span class="row-meta" style="font-size:13px;color:var(--text-sub)">${s.month}</span>
+        ${s.memo?`<span class="row-meta">${s.memo}</span>`:''}
+      </div>
+      <span class="row-amount">${fmtBig(s.balance)}</span>
+    </div>`).join('')}</div>`;
+}
+
+function renderLoan() {
+  const all=loadData('loan');
+  document.getElementById('loan-total').textContent=fmtBig(all.reduce((s,x)=>s+x.balance,0));
+  const el=document.getElementById('loan-list');
+  if (!all.length) { el.innerHTML='<div class="empty-state">항목이 없어요</div>'; return; }
+  el.innerHTML=all.map(item=>{
+    const dd=dday(item.end);
+    return `<div class="list-row">
+      <div class="row-left">
+        <span class="row-name">${item.name}</span>
+        <span class="row-meta">${item.bank||''} ${item.rate?'· '+item.rate+'%':''}</span>
+      </div>
+      <div class="row-right">
+        <span class="row-amount">${fmtShort(item.balance)}</span>
+        ${item.monthly?`<span class="row-meta">${fmtShort(item.monthly)}/월</span>`:''}
+        ${dd?`<span class="badge ${dd.cls}">${dd.label}</span>`:''}
+        <div class="row-actions">
+          <button class="btn-icon" onclick="openModal('loan','${item.id}')">✎</button>
+          <button class="btn-icon" onclick="deleteItem('loan','${item.id}')">✕</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderSub() { renderSavings(); renderInvest(); renderProperty(); renderPension(); renderLoan(); renderLoanSnaps(); }
+
+/* ════════════════════════════════════════
+   투자 차트
+════════════════════════════════════════ */
+function drawInvestChart() {
+  const canvas=document.getElementById('invest-chart');
+  if (!canvas) return;
+  const ctx=canvas.getContext('2d');
+  const all=loadData('invest');
+  const byMonth={};
+  all.forEach(item=>{ if(item.month) byMonth[item.month]=(byMonth[item.month]||0)+item.amount; });
+  const months=Object.keys(byMonth).sort();
+  const values=months.map(m=>byMonth[m]);
+  const W=canvas.offsetWidth||340, H=140;
+  canvas.width=W; canvas.height=H;
+  ctx.clearRect(0,0,W,H);
+
+  if (months.length < 2) {
+    ctx.fillStyle='#B5B2AB'; ctx.font='12px Apple SD Gothic Neo,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('2개월 이상 데이터가 있으면 추이를 볼 수 있어요', W/2, H/2);
+    return;
+  }
+
+  const pad={t:14,r:14,b:28,l:50};
+  const cW=W-pad.l-pad.r, cH=H-pad.t-pad.b;
+  const minV=Math.min(...values), maxV=Math.max(...values);
+  const range=maxV-minV||1;
+  const xPos=i=>pad.l+(i/(months.length-1))*cW;
+  const yPos=v=>pad.t+cH-((v-minV)/range)*cH;
+
+  ctx.strokeStyle='#E4E1DA'; ctx.lineWidth=1;
+  [0,.5,1].forEach(r=>{ const y=pad.t+cH*(1-r); ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+cW,y); ctx.stroke(); ctx.fillStyle='#B5B2AB'; ctx.font='10px sans-serif'; ctx.textAlign='right'; ctx.fillText(fmtShort(minV+range*r),pad.l-5,y+4); });
+
+  ctx.beginPath(); ctx.strokeStyle='#7EB8A4'; ctx.lineWidth=2; ctx.lineJoin='round';
+  months.forEach((m,i)=>{ i===0?ctx.moveTo(xPos(i),yPos(values[i])):ctx.lineTo(xPos(i),yPos(values[i])); });
+  ctx.stroke();
+
+  months.forEach((m,i)=>{ ctx.beginPath(); ctx.arc(xPos(i),yPos(values[i]),4,0,Math.PI*2); ctx.fillStyle='#7EB8A4'; ctx.fill(); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(xPos(i),yPos(values[i]),2,0,Math.PI*2); ctx.fill(); });
+  ctx.fillStyle='#B5B2AB'; ctx.font='10px sans-serif'; ctx.textAlign='center';
+  months.forEach((m,i)=>{ ctx.fillText(m.slice(2),xPos(i),H-6); });
+}
+
+/* ════════════════════════════════════════
+   초기화
+════════════════════════════════════════ */
+render();
+renderSub();
+</script>
+</body>
+</html>
